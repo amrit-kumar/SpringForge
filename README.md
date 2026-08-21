@@ -1,0 +1,263 @@
+# SpringForge
+
+Production Spring Boot engineering toolkit — a set of starters that give every service the same
+logging, error contract, security defaults, Kafka conventions, telemetry, idempotency, audit and
+resilience behaviour, with one dependency instead of one convention document.
+
+> **Status: scaffold only.** No features implemented yet. See [Feature matrix](#feature-matrix) for
+> real status and [What's been built](#whats-been-built) for the changelog.
+
+---
+
+## Problem
+
+In an organisation with a dozen Spring services, the same cross-cutting concerns get solved a dozen
+times, differently:
+
+- **Error responses** — one service returns `{"error": "..."}`, another a stack trace, a third an HTML
+  page. Clients write per-service parsing.
+- **Logging** — some JSON, some plaintext, correlation IDs propagated in three different header names,
+  so a request cannot be followed across services.
+- **Security** — JWT validation configured slightly differently each time; one service forgets to
+  validate the audience.
+- **Kafka** — every team invents its own retry and dead-letter handling, and some invent none.
+- **Idempotency** — implemented once properly, copy-pasted twice with the bug intact.
+- **Audit** — bolted on late, inconsistently, exactly where compliance later asks for it.
+
+Documentation does not fix this, because the convention is not the path of least resistance. A
+dependency is.
+
+## Purpose
+
+Build the infrastructure behind annotations, so a service author writes intent and the starter provides
+the behaviour:
+
+```java
+@Idempotent
+@Audited("PAYMENT_CREATE")
+@PostMapping("/payments")
+public PaymentResponse createPayment(@Valid @RequestBody PaymentRequest request) { ... }
+```
+
+This is the repository that shows Spring knowledge **below** the application layer: auto-configuration,
+conditional beans, configuration properties binding, AOP, and the discipline of a library that must not
+surprise its consumers.
+
+## Skills demonstrated
+
+Spring Boot internals · auto-configuration and conditional bean design · starter and BOM development ·
+AOP · custom annotations · configuration properties with validation · framework API design · Kafka
+conventions · OpenTelemetry · ArchUnit · release engineering.
+
+---
+
+## Architecture
+
+```mermaid
+flowchart TB
+    BOM[springforge-bom<br/>dependency management] -.governs.-> All
+
+    subgraph All["Starters"]
+        Web[springforge-web<br/>API config, problem details, validation]
+        Sec[springforge-security<br/>JWT / OAuth2 resource server defaults]
+        Obs[springforge-observability<br/>OTel, structured logging, correlation IDs]
+        Kaf[springforge-kafka<br/>producer/consumer conventions, retry, DLT]
+        Res[springforge-resilience<br/>circuit breakers, timeouts]
+        Aud[springforge-audit<br/>@Audited + persistence]
+        Idem[springforge-idempotency<br/>@Idempotent + store]
+        Test[springforge-testing<br/>Testcontainers, fixtures]
+    end
+
+    All --> Example[springforge-example<br/>demonstrates every starter]
+    Arch[ArchUnit rules] -.enforce.-> Example
+    Example --> Docs[Documentation site]
+```
+
+Each starter is independently usable. A service that wants only structured logging takes
+`springforge-observability` and nothing else follows it in.
+
+**The design constraint that matters:** every starter must back off cleanly. If the consuming
+application defines its own bean, the starter's `@ConditionalOnMissingBean` yields. A starter that
+cannot be overridden is a trap, not a convenience.
+
+---
+
+## Technology & rationale
+
+| Technology | Why it is here |
+|---|---|
+| Java 21 | The portfolio baseline; records and sealed types shape clean library APIs |
+| Spring Boot 4.1.x | Auto-configuration is the subject matter, not an incidental choice |
+| Maven multi-module + BOM | A BOM is how dependency alignment is actually distributed to consumers |
+| Spring AOP | The mechanism behind `@Idempotent` and `@Audited` |
+| Micrometer + OpenTelemetry | Telemetry that consumers get without configuring anything |
+| Spring Kafka 4.1.x | Retry and dead-letter conventions, aligned with Kafka 4.2 clients |
+| Resilience4j | Circuit breakers and timeouts, exposed through sane defaults |
+| ArchUnit | Enforces the library's own boundaries — a starter must not depend on a sibling starter |
+| springdoc 3.x | The example app documents itself |
+
+**No frontend.** For this project, Swagger, the example application, its logs and its tests are
+stronger evidence than a bespoke UI. That is a deliberate decision, not an omission.
+
+---
+
+## Feature matrix
+
+| ID | Feature | Status | Evidence |
+|---|---|---|---|
+| SF-01 | Maven parent / BOM — central dependency management | ⏳ planned | |
+| SF-02 | Auto-configuration foundation — custom auto-config | ⏳ planned | |
+| SF-03 | Web starter — consistent API configuration | ⏳ planned | |
+| SF-04 | Global exception starter — problem-details error contract | ⏳ planned | |
+| SF-05 | Validation framework — common validation patterns | ⏳ planned | |
+| SF-06 | Structured logging — JSON logs + correlation IDs | ⏳ planned | |
+| SF-07 | Observability starter — OpenTelemetry auto-setup | ⏳ planned | |
+| SF-08 | Security starter — JWT / OAuth2 resource-server defaults | ⏳ planned | |
+| SF-09 | Audit starter — `@Audited` + persistence | ⏳ planned | |
+| SF-10 | Kafka starter — producer/consumer conventions | ⏳ planned | |
+| SF-11 | Retry / DLT abstraction — standardised failure handling | ⏳ planned | |
+| SF-12 | Resilience starter — circuit breakers, timeouts | ⏳ planned | |
+| SF-13 | Idempotency annotation — `@Idempotent` implementation | ⏳ planned | |
+| SF-14 | Custom AOP functionality — cross-cutting behaviour | ⏳ planned | |
+| SF-15 | Testing starter — Testcontainers and test utilities | ⏳ planned | |
+| SF-16 | ArchUnit rules — architecture enforcement | ⏳ planned | |
+| SF-17 | Configuration validation — fail-fast configuration | ⏳ planned | |
+| SF-18 | Sample application — demonstrates all starters | ⏳ planned | |
+| SF-19 | Documentation site — developer usage guide | ⏳ planned | |
+| SF-20 | Release pipeline — versioning and packaging | ⏳ planned | |
+
+Legend: ⏳ planned · 🚧 in progress · ✅ done
+
+---
+
+## Build plan
+
+### M1 — Foundation (SF-01 … SF-05) · no infrastructure required
+
+Parent POM and BOM. The auto-configuration mechanism itself: `AutoConfiguration` classes registered in
+`META-INF/spring/...AutoConfiguration.imports`, `@ConditionalOnMissingBean` and
+`@ConditionalOnProperty` throughout, `@ConfigurationProperties` with validation. The web starter's
+consistent API configuration, an RFC 9457 problem-details exception handler, and shared validation
+patterns.
+*Verify*: the example app picks up the starter with zero configuration; a thrown domain exception comes
+back as a well-formed problem-details body; the example app overrides one bean and the starter backs off.
+
+### M2 — Cross-cutting behaviour (SF-06 … SF-09)
+
+JSON structured logging with correlation IDs propagated through MDC across threads and Kafka headers.
+OpenTelemetry configured automatically from properties. JWT resource-server defaults that validate
+issuer, audience and expiry rather than just signature. `@Audited` capturing who did what, when, to
+which resource, persisted through a pluggable store.
+
+### M3 — Messaging & resilience (SF-10 … SF-14)
+
+Kafka producer and consumer conventions — serialisation, headers, error handling. A standard retry and
+dead-letter topic abstraction, so failure handling is uniform. Resilience4j behind sane defaults.
+`@Idempotent`, backed by a pluggable store, with a documented answer to the hard question: what does a
+concurrent duplicate request see while the first is still in flight.
+
+### M4 — Quality gates & release (SF-15 … SF-20)
+
+The testing starter (shipped as a capability for *consumers*, even while this portfolio's own tests are
+paused). ArchUnit rules enforcing that starters do not depend on each other. Fail-fast configuration
+validation at startup rather than a `NullPointerException` on first request. The example application
+exercising every starter. A documentation site with copy-pasteable usage. A release pipeline producing
+versioned artifacts — **published nowhere without explicit instruction**.
+
+---
+
+## Repository layout
+
+```
+springforge/
+├── springforge-bom/             dependency management
+├── springforge-web/             API config, problem details, validation
+├── springforge-security/        JWT / OAuth2 defaults
+├── springforge-observability/   OTel, structured logging, correlation IDs
+├── springforge-kafka/           producer/consumer conventions, retry, DLT
+├── springforge-resilience/      circuit breakers, timeouts
+├── springforge-audit/           @Audited + persistence
+├── springforge-idempotency/     @Idempotent + store
+├── springforge-testing/         test utilities for consumers
+├── springforge-example/         demonstrates every starter
+├── docs/
+│   ├── adr/  diagrams/  site/
+│   └── screenshots/   api · architecture · testing
+├── scripts/
+└── .github/workflows/
+```
+
+## Local setup
+
+**Prerequisites** — Java 21 (Temurin), Maven 3.9+. Docker only from SF-10 (Kafka) and SF-09 (Postgres
+for the audit store).
+
+```bash
+./mvnw clean install
+```
+
+```bash
+./mvnw -pl springforge-example spring-boot:run
+```
+
+| Surface | URL |
+|---|---|
+| Example app | http://localhost:8080 |
+| Swagger UI | http://localhost:8080/swagger-ui.html |
+| Health | http://localhost:8080/actuator/health |
+| Docs site | http://localhost:8000 |
+
+## Demo credentials
+
+**Synthetic only.** The example app uses a local Keycloak realm with `demo@example.local`.
+
+## API documentation & Postman
+
+The example application exposes OpenAPI. Its Postman collection demonstrates each starter's observable
+behaviour rather than a business domain:
+
+```
+SpringForge Example
+├── 00 - Health              ├── 03 - Idempotency (duplicate POST returns the original)
+├── 01 - Error contract      ├── 04 - Audit trail
+├── 02 - Validation failure  └── 99 - End-to-End Demo
+```
+
+## Verification approach
+
+**Automated tests are deferred for this portfolio** — see `docs/adr/ADR-0002-testing-deferred.md`.
+Note the distinction: `springforge-testing` still ships test *utilities for consumers*, because that is
+a product feature. The deferral applies to writing tests for SpringForge itself.
+
+Verification is the example application: start it, trigger the behaviour, read the JSON log line with
+its correlation ID, POST the same idempotency key twice and confirm one record was created.
+
+## Screenshots
+
+`docs/screenshots/` → `api/ architecture/ testing/`. None exist yet.
+
+## Architecture Decision Records
+
+| ADR | Decision | Status |
+|---|---|---|
+| ADR-0001 | Independent starters plus a BOM, not one fat starter | written with SF-01 |
+| ADR-0002 | Automated tests deferred; verification via the example app | written with SF-01 |
+| ADR-0003 | Every starter backs off via `@ConditionalOnMissingBean` | written with SF-02 |
+
+## Conventions
+
+- **Git** — one feature ID per commit, conventional format, **never `git push`**, and no artifact
+  published to any registry without an explicit instruction.
+- **Comments** — Javadoc on every public type and annotation, because these are consumed by other
+  developers who will not read the implementation. Explain the *contract*, including what happens on
+  failure and what can be overridden.
+- **Backwards compatibility** — a starter's public surface is an API. Breaking it needs a version bump
+  and a note.
+
+---
+
+## What's been built
+
+| Date | Feature | What actually works |
+|---|---|---|
+| — | — | Nothing yet. Repository scaffolded. |
