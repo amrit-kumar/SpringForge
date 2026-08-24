@@ -1,0 +1,16 @@
+server:
+  port: 8095
+
+# Everything below is optional. Deleting this whole block leaves the starters working on their
+# defaults - which is the property the example exists to demonstrate.
+springforge:
+  web:
+    problem:
+      type-base-uri: https://errors.example.local/springforge/
+  idempotency:
+    retention: 1h
+
+logging:
+  pattern:
+    # The correlation id from springforge-observability, shown on every line.
+    console: "%d{HH:mm:ss.SSS} %-5level [%X{correlationId:-no-correlation-id}] %logger{25} - %msg%n"

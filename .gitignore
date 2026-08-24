@@ -1,38 +1,18 @@
-# Java / Maven
 target/
-!.mvn/wrapper/maven-wrapper.jar
 *.class
 *.jar
 !maven-wrapper.jar
-*.log
-hs_err_pid*
-replay_pid*
-
-# IDE
 .idea/
 *.iml
-*.iws
 .vscode/
 .settings/
 .classpath
 .project
-nbproject/
-
-# OS
 .DS_Store
 Thumbs.db
-desktop.ini
+*.log
+target-app.log
+target-app.err
 
-# Local config & secrets
-.env
-.env.local
-*.local.properties
-application-local-secrets.yml
-
-# Infra local state
-*.tfstate
-*.tfstate.*
-.terraform/
-.opentofu/
-kubeconfig
-*.kubeconfig
+# Working notes (what was done and why) - local only, see README.md for the project itself
+README-WORKLOG.md

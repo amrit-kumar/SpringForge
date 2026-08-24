@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>com.springforge</groupId>
+    <artifactId>springforge-parent</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+    <packaging>pom</packaging>
+    <name>springforge-parent</name>
+    <description>Production Spring Boot engineering toolkit</description>
+
+    <!--
+      Independent starters plus a BOM, rather than one fat starter.
+
+      A service that wants structured logging should be able to take structured logging and nothing
+      else. One starter that drags in Kafka, security and an audit table is how a library stops being
+      adopted - the first team that only wanted correlation IDs finds itself explaining a Kafka
+      dependency in a service that has no Kafka.
+    -->
+    <modules>
+        <module>springforge-bom</module>
+        <module>springforge-web</module>
+        <module>springforge-observability</module>
+        <module>springforge-idempotency</module>
+        <module>springforge-example</module>
+    </modules>
+
+    <properties>
+        <java.version>21</java.version>
+        <maven.compiler.release>21</maven.compiler.release>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <spring.boot.version>4.1.1</spring.boot.version>
+    </properties>
+
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-dependencies</artifactId>
+                <version>${spring.boot.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+</project>

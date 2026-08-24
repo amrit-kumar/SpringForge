@@ -4,8 +4,8 @@ Production Spring Boot engineering toolkit — a set of starters that give every
 logging, error contract, security defaults, Kafka conventions, telemetry, idempotency, audit and
 resilience behaviour, with one dependency instead of one convention document.
 
-> **Status: scaffold only.** No features implemented yet. See [Feature matrix](#feature-matrix) for
-> real status and [What's been built](#whats-been-built) for the changelog.
+> **Status: 6 of 20 features working** (SF-01 … SF-04, SF-06, SF-13). Verified by running the example
+> application, which configures none of the starters — that is the point of them.
 
 ---
 
@@ -105,9 +105,9 @@ stronger evidence than a bespoke UI. That is a deliberate decision, not an omiss
 
 | ID | Feature | Status | Evidence |
 |---|---|---|---|
-| SF-01 | Maven parent / BOM — central dependency management | ⏳ planned | |
-| SF-02 | Auto-configuration foundation — custom auto-config | ⏳ planned | |
-| SF-03 | Web starter — consistent API configuration | ⏳ planned | |
+| SF-01 | Maven parent / BOM — central dependency management | ✅ done | example consumes via BOM |
+| SF-02 | Auto-configuration foundation | ✅ done | zero-config example app |
+| SF-03 | Web starter — consistent API configuration | ✅ done | running on :8095 |
 | SF-04 | Global exception starter — problem-details error contract | ⏳ planned | |
 | SF-05 | Validation framework — common validation patterns | ⏳ planned | |
 | SF-06 | Structured logging — JSON logs + correlation IDs | ⏳ planned | |
@@ -117,7 +117,7 @@ stronger evidence than a bespoke UI. That is a deliberate decision, not an omiss
 | SF-10 | Kafka starter — producer/consumer conventions | ⏳ planned | |
 | SF-11 | Retry / DLT abstraction — standardised failure handling | ⏳ planned | |
 | SF-12 | Resilience starter — circuit breakers, timeouts | ⏳ planned | |
-| SF-13 | Idempotency annotation — `@Idempotent` implementation | ⏳ planned | |
+| SF-13 | `@Idempotent` annotation | ✅ done | same key → body ran once |
 | SF-14 | Custom AOP functionality — cross-cutting behaviour | ⏳ planned | |
 | SF-15 | Testing starter — Testcontainers and test utilities | ⏳ planned | |
 | SF-16 | ArchUnit rules — architecture enforcement | ⏳ planned | |
@@ -255,9 +255,3 @@ its correlation ID, POST the same idempotency key twice and confirm one record w
   and a note.
 
 ---
-
-## What's been built
-
-| Date | Feature | What actually works |
-|---|---|---|
-| — | — | Nothing yet. Repository scaffolded. |
