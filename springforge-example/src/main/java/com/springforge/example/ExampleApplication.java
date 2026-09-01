@@ -1,5 +1,7 @@
 package com.springforge.example;
 
+import com.springforge.audit.AuditSink;
+import com.springforge.audit.Audited;
 import com.springforge.idempotency.Idempotent;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
@@ -35,6 +37,20 @@ public class ExampleApplication {
 
     private final AtomicLong executions = new AtomicLong();
 
+    private final AuditSink.Recording auditTrail;
+
+    /**
+     * The sink is injected, not constructed here, so what this endpoint shows is the bean the
+     * context actually resolved - which is the whole point of the override demonstration.
+     *
+     * <p>It is declared in {@link ExampleAuditConfiguration} rather than on this class. A
+     * {@code @Bean} method on a class that also injects that bean is a circular reference, which
+     * Spring refuses by default - and rightly so.
+     */
+    public ExampleApplication(AuditSink sink) {
+        this.auditTrail = (AuditSink.Recording) sink;
+    }
+
     public static void main(String[] args) {
         SpringApplication.run(ExampleApplication.class, args);
     }
@@ -52,6 +68,7 @@ public class ExampleApplication {
      * Retry-safe. Send the same {@code Idempotency-Key} twice and the method body runs once - which
      * {@code executionCount} in the response makes visible.
      */
+    @Audited("ACCOUNT_CREATE")
     @Idempotent
     @PostMapping("/accounts")
     public AccountResponse create(@Valid @RequestBody CreateAccountRequest request) {
@@ -62,6 +79,7 @@ public class ExampleApplication {
     }
 
     /** Throws on purpose, to show what an unhandled exception looks like to a caller. */
+    @Audited("DELIBERATE_FAILURE")
     @GetMapping("/boom")
     public String boom() {
         throw new IllegalStateException("database credentials rejected for user svc_payments@10.0.3.7");
@@ -70,5 +88,11 @@ public class ExampleApplication {
     @GetMapping("/health-ish")
     public String ok() {
         return "ok";
+    }
+
+    /** Shows what the audit starter recorded, so the demo can prove it rather than assert it. */
+    @GetMapping("/audit-trail")
+    public java.util.List<com.springforge.audit.AuditEvent> auditTrail() {
+        return auditTrail.events();
     }
 }

@@ -24,6 +24,7 @@
         <module>springforge-web</module>
         <module>springforge-observability</module>
         <module>springforge-idempotency</module>
+        <module>springforge-audit</module>
         <module>springforge-example</module>
     </modules>
 

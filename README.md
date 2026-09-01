@@ -4,7 +4,7 @@ Production Spring Boot engineering toolkit — a set of starters that give every
 logging, error contract, security defaults, Kafka conventions, telemetry, idempotency, audit and
 resilience behaviour, with one dependency instead of one convention document.
 
-> **Status: 6 of 20 features working** (SF-01 … SF-04, SF-06, SF-13). Verified by running the example
+> **Status: 8 of 20 features working** (SF-01 … SF-04, SF-06, SF-09, SF-13, SF-14). Verified by running the example
 > application, which configures none of the starters — that is the point of them.
 
 ---
@@ -108,17 +108,17 @@ stronger evidence than a bespoke UI. That is a deliberate decision, not an omiss
 | SF-01 | Maven parent / BOM — central dependency management | ✅ done | example consumes via BOM |
 | SF-02 | Auto-configuration foundation | ✅ done | zero-config example app |
 | SF-03 | Web starter — consistent API configuration | ✅ done | running on :8095 |
-| SF-04 | Global exception starter — problem-details error contract | ⏳ planned | |
+| SF-04 | Global exception starter — RFC 9457 problem details | ✅ done | 400 names the fields, 500 leaks nothing |
 | SF-05 | Validation framework — common validation patterns | ⏳ planned | |
-| SF-06 | Structured logging — JSON logs + correlation IDs | ⏳ planned | |
+| SF-06 | Correlation IDs across every log line | ✅ done | generated + caller-supplied preserved |
 | SF-07 | Observability starter — OpenTelemetry auto-setup | ⏳ planned | |
 | SF-08 | Security starter — JWT / OAuth2 resource-server defaults | ⏳ planned | |
-| SF-09 | Audit starter — `@Audited` + persistence | ⏳ planned | |
+| SF-09 | Audit starter — `@Audited` + pluggable sink | ✅ done | records success and failure |
 | SF-10 | Kafka starter — producer/consumer conventions | ⏳ planned | |
 | SF-11 | Retry / DLT abstraction — standardised failure handling | ⏳ planned | |
 | SF-12 | Resilience starter — circuit breakers, timeouts | ⏳ planned | |
 | SF-13 | `@Idempotent` annotation | ✅ done | same key → body ran once |
-| SF-14 | Custom AOP functionality — cross-cutting behaviour | ⏳ planned | |
+| SF-14 | Custom AOP — two working aspects | ✅ done | `@Idempotent` + `@Audited` |
 | SF-15 | Testing starter — Testcontainers and test utilities | ⏳ planned | |
 | SF-16 | ArchUnit rules — architecture enforcement | ⏳ planned | |
 | SF-17 | Configuration validation — fail-fast configuration | ⏳ planned | |
