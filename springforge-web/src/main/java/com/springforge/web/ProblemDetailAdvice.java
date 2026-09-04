@@ -1,5 +1,12 @@
 package com.springforge.web;
 
+import org.springframework.core.MethodParameter;
+import org.springframework.validation.method.ParameterErrors;
+import org.springframework.validation.method.ParameterValidationResult;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
+
 import jakarta.servlet.http.HttpServletRequest;
 import java.net.URI;
 import java.time.Instant;
@@ -81,6 +88,63 @@ public class ProblemDetailAdvice extends ResponseEntityExceptionHandler {
      * hostname, and handing those to a caller is a small information leak that costs nothing to
      * avoid.
      */
+    /**
+     * The same body for a bad query or path parameter as for a bad request body.
+     *
+     * <p>Spring validates constrained controller parameters itself and raises
+     * {@code HandlerMethodValidationException}. The default handling turns that into a 400 that does not say
+     * which parameter was wrong - so a client that has learned to read {@code errors} from a body failure
+     * gets nothing useful from a query-string failure. Here both arrive in the same shape. When a method has
+     * constrained parameters, Spring validates its {@code @Valid} body through this same path, so body
+     * fields are reported under their own names exactly as before.
+     */
+    @Override
+    protected ResponseEntity<Object> handleHandlerMethodValidationException(
+            HandlerMethodValidationException ex,
+            HttpHeaders headers,
+            HttpStatusCode status,
+            WebRequest request) {
+        Map<String, String> fields = new LinkedHashMap<>();
+        for (ParameterValidationResult result : ex.getParameterValidationResults()) {
+            if (result instanceof ParameterErrors body) {
+                body.getFieldErrors().forEach(error -> fields.putIfAbsent(error.getField(),
+                        error.getDefaultMessage() == null ? "invalid" : error.getDefaultMessage()));
+            } else {
+                String name = nameOf(result.getMethodParameter());
+                result.getResolvableErrors().forEach(error -> fields.putIfAbsent(name,
+                        error.getDefaultMessage() == null ? "invalid" : error.getDefaultMessage()));
+            }
+        }
+        ProblemDetail body = ex.getBody();
+        body.setDetail("one or more fields are invalid");
+        body.setProperty("errors", fields);
+        decorate(body, "validation-failed");
+        return handleExceptionInternal(ex, body, headers, status, request);
+    }
+
+    /**
+     * The name the client actually used: the {@code @RequestParam} or {@code @PathVariable} name when one is
+     * given, which is the only name there is when a consumer compiled without {@code -parameters}.
+     */
+    private static String nameOf(MethodParameter parameter) {
+        RequestParam query = parameter.getParameterAnnotation(RequestParam.class);
+        if (query != null) {
+            String given = query.name().isEmpty() ? query.value() : query.name();
+            if (!given.isEmpty()) {
+                return given;
+            }
+        }
+        PathVariable path = parameter.getParameterAnnotation(PathVariable.class);
+        if (path != null) {
+            String given = path.name().isEmpty() ? path.value() : path.name();
+            if (!given.isEmpty()) {
+                return given;
+            }
+        }
+        String declared = parameter.getParameterName();
+        return declared != null ? declared : "arg" + parameter.getParameterIndex();
+    }
+
     @ExceptionHandler(RuntimeException.class)
     public ProblemDetail handleUnexpected(RuntimeException ex, HttpServletRequest request) {
         ProblemDetail body = ProblemDetail.forStatus(HttpStatus.INTERNAL_SERVER_ERROR);

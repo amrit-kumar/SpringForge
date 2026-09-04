@@ -1,5 +1,12 @@
 package com.springforge.example;
 
+import com.springforge.validation.CurrencyCode;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotNull;
+import java.util.Map;
+import org.springframework.web.bind.annotation.RequestParam;
+
 import com.springforge.audit.AuditSink;
 import com.springforge.audit.Audited;
 import com.springforge.idempotency.Idempotent;
@@ -79,6 +86,21 @@ public class ExampleApplication {
     }
 
     /** Throws on purpose, to show what an unhandled exception looks like to a caller. */
+    public record Money(@Positive long amountMinor, @NotNull @CurrencyCode String currency) {
+    }
+
+    /**
+     * SF-05. The currency is checked against the JDK's own list, in the body and in the query string alike,
+     * and a failure in either comes back in the same problem-details shape.
+     */
+    @PostMapping("/quotes")
+    public Map<String, Object> quote(@Valid @RequestBody Money money,
+            @RequestParam(defaultValue = "GBP") @CurrencyCode String settleIn,
+            @RequestParam(defaultValue = "1") @Min(1) @Max(365) int days) {
+        return Map.of("amountMinor", money.amountMinor(), "currency", money.currency(),
+                "settleIn", settleIn, "days", days);
+    }
+
     @Audited("DELIBERATE_FAILURE")
     @GetMapping("/boom")
     public String boom() {

@@ -4,7 +4,7 @@ Production Spring Boot engineering toolkit — a set of starters that give every
 logging, error contract, security defaults, Kafka conventions, telemetry, idempotency, audit and
 resilience behaviour, with one dependency instead of one convention document.
 
-> **Status: 8 of 20 features working** (SF-01 … SF-04, SF-06, SF-09, SF-13, SF-14). Verified by running the example
+> **Status: 9 of 20 features working** (SF-01 … SF-06, SF-09, SF-13, SF-14). Verified by running the example
 > application, which configures none of the starters — that is the point of them.
 
 ---
@@ -109,7 +109,7 @@ stronger evidence than a bespoke UI. That is a deliberate decision, not an omiss
 | SF-02 | Auto-configuration foundation | ✅ done | zero-config example app |
 | SF-03 | Web starter — consistent API configuration | ✅ done | running on :8095 |
 | SF-04 | Global exception starter — RFC 9457 problem details | ✅ done | 400 names the fields, 500 leaks nothing |
-| SF-05 | Validation framework — common validation patterns | ⏳ planned | |
+| SF-05 | Validation framework — common validation patterns | ✅ done | **`@CurrencyCode`; bad query params named like body fields** |
 | SF-06 | Correlation IDs across every log line | ✅ done | generated + caller-supplied preserved |
 | SF-07 | Observability starter — OpenTelemetry auto-setup | ⏳ planned | |
 | SF-08 | Security starter — JWT / OAuth2 resource-server defaults | ⏳ planned | |
