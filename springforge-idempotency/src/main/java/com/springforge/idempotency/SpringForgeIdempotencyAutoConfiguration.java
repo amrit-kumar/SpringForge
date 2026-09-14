@@ -1,5 +1,8 @@
 package com.springforge.idempotency;
 
+import org.hibernate.validator.constraints.time.DurationMin;
+import org.springframework.validation.annotation.Validated;
+
 import java.time.Duration;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -22,8 +25,12 @@ public class SpringForgeIdempotencyAutoConfiguration {
             LoggerFactory.getLogger(SpringForgeIdempotencyAutoConfiguration.class);
 
     /** @param retention how long a remembered result stays valid */
+    // Validated at startup (SF-17). The in-memory store treats an entry as expired once storedAt + retention is
+    // in the past, so a zero or negative retention binds without complaint and expires every key the moment it
+    // is stored - idempotency switched off, with nothing in the log to say so.
     @ConfigurationProperties("springforge.idempotency")
-    public record IdempotencyProperties(Boolean enabled, Duration retention) {
+    @Validated
+    public record IdempotencyProperties(Boolean enabled, @DurationMin(seconds = 1) Duration retention) {
 
         public IdempotencyProperties {
             enabled = enabled == null || enabled;

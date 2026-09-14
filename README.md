@@ -4,7 +4,7 @@ Production Spring Boot engineering toolkit — a set of starters that give every
 logging, error contract, security defaults, Kafka conventions, telemetry, idempotency, audit and
 resilience behaviour, with one dependency instead of one convention document.
 
-> **Status: 9 of 20 features working** (SF-01 … SF-06, SF-09, SF-13, SF-14). Verified by running the example
+> **Status: 10 of 20 features working** (SF-01 … SF-06, SF-09, SF-13, SF-14, SF-17). Verified by running the example
 > application, which configures none of the starters — that is the point of them.
 
 ---
@@ -121,7 +121,7 @@ stronger evidence than a bespoke UI. That is a deliberate decision, not an omiss
 | SF-14 | Custom AOP — two working aspects | ✅ done | `@Idempotent` + `@Audited` |
 | SF-15 | Testing starter — Testcontainers and test utilities | ⏳ planned | |
 | SF-16 | ArchUnit rules — architecture enforcement | ⏳ planned | |
-| SF-17 | Configuration validation — fail-fast configuration | ⏳ planned | |
+| SF-17 | Configuration validation — fail-fast configuration | ✅ done | **bad URI or retention stops startup, property named** |
 | SF-18 | Sample application — demonstrates all starters | ⏳ planned | |
 | SF-19 | Documentation site — developer usage guide | ⏳ planned | |
 | SF-20 | Release pipeline — versioning and packaging | ⏳ planned | |

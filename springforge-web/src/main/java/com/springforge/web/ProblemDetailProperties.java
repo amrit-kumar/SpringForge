@@ -1,5 +1,8 @@
 package com.springforge.web;
 
+import jakarta.validation.constraints.Pattern;
+import org.springframework.validation.annotation.Validated;
+
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
@@ -11,9 +14,14 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  *                          at documentation a client can actually read
  */
 @ConfigurationProperties("springforge.web.problem")
+// Validated at startup (SF-17). A base URI without a scheme or a trailing slash binds without complaint and
+// then produces a malformed "type" on every error response the service sends - found by whichever client first
+// tries to follow one. A bad value stops the application starting instead, with the property named.
+@Validated
 public record ProblemDetailProperties(
         Boolean enabled,
         Boolean includeStackTrace,
+        @Pattern(regexp = "https?://[^ ]+/", message = "must be an absolute http or https URI ending in /")
         String typeBaseUri) {
 
     /**
