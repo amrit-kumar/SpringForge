@@ -1,5 +1,8 @@
 package com.springforge.observability;
 
+import io.micrometer.tracing.Tracer;
+import org.springframework.beans.factory.ObjectProvider;
+
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -39,7 +42,9 @@ public class SpringForgeObservabilityAutoConfiguration {
 
     @Bean
     @ConditionalOnMissingBean
-    public CorrelationIdFilter springForgeCorrelationIdFilter(CorrelationProperties properties) {
-        return new CorrelationIdFilter(properties.order());
+    public CorrelationIdFilter springForgeCorrelationIdFilter(CorrelationProperties properties,
+            ObjectProvider<Tracer> tracer) {
+        // Optional: with tracing switched off the filter falls back to random ids, exactly as it did before.
+        return new CorrelationIdFilter(properties.order(), tracer.getIfAvailable());
     }
 }

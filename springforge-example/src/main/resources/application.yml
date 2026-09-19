@@ -14,3 +14,13 @@ logging:
   pattern:
     # The correlation id from springforge-observability, shown on every line.
     console: "%d{HH:mm:ss.SSS} %-5level [%X{correlationId:-no-correlation-id}] %logger{25} - %msg%n"
+
+# The name the tracing UI shows, and every request traced - right for a demo, a bill in production. Everything
+# else about tracing comes from springforge-observability's defaults.
+spring:
+  application:
+    name: springforge-example
+management:
+  tracing:
+    sampling:
+      probability: 1.0
