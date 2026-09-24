@@ -26,6 +26,7 @@
         <module>springforge-idempotency</module>
         <module>springforge-audit</module>
         <module>springforge-validation</module>
+        <module>springforge-resilience</module>
         <module>springforge-example</module>
     </modules>
 
