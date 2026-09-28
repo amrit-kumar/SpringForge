@@ -189,23 +189,22 @@ springforge/
 
 ## Local setup
 
-**Prerequisites** — Java 21 (Temurin), Maven 3.9+. Docker only from SF-10 (Kafka) and SF-09 (Postgres
-for the audit store).
+**Prerequisites** — Java 21 (Temurin), Maven 3.9+.
 
 ```bash
-./mvnw clean install
+mvn clean package
 ```
 
 ```bash
-./mvnw -pl springforge-example spring-boot:run
+java -jar springforge-example/target/springforge-example-0.1.0-SNAPSHOT.jar
 ```
 
 | Surface | URL |
 |---|---|
-| Example app | http://localhost:8080 |
-| Swagger UI | http://localhost:8080/swagger-ui.html |
-| Health | http://localhost:8080/actuator/health |
-| Docs site | http://localhost:8000 |
+| Example app | http://localhost:8095 |
+| Health | http://localhost:8095/actuator/health |
+| Swagger UI | not built |
+| Docs site | not built yet (SF-19) |
 
 ## Demo credentials
 
@@ -213,8 +212,8 @@ for the audit store).
 
 ## API documentation & Postman
 
-The example application exposes OpenAPI. Its Postman collection demonstrates each starter's observable
-behaviour rather than a business domain:
+Not built yet: the example application does not expose OpenAPI, and the collection below is a plan. It would
+demonstrate each starter's observable behaviour rather than a business domain:
 
 ```
 SpringForge Example
