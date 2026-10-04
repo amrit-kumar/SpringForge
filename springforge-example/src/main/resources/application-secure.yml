@@ -1,0 +1,13 @@
+# The example as a JWT resource server. Run with --spring.profiles.active=secure, after importing
+# keycloak/springforge-realm.json into a Keycloak listening on localhost:8081.
+spring:
+  autoconfigure:
+    # Empty on purpose: clears the default profile's list, so Spring Security comes back on.
+    exclude: ""
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:8081/realms/springforge
+          # springforge-security refuses to start without this - see SpringForgeSecurityAutoConfiguration.
+          audiences: springforge-example

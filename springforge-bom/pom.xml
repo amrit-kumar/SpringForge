@@ -50,6 +50,11 @@
                 <artifactId>springforge-resilience</artifactId>
                 <version>${project.version}</version>
             </dependency>
+            <dependency>
+                <groupId>com.springforge</groupId>
+                <artifactId>springforge-security</artifactId>
+                <version>${project.version}</version>
+            </dependency>
         </dependencies>
     </dependencyManagement>
 </project>
