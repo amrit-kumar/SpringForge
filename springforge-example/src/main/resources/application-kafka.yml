@@ -1,0 +1,8 @@
+# The Kafka demo (SF-10, SF-11). Kafka and Jaeger from this repo's compose.yaml.
+spring:
+  kafka:
+    bootstrap-servers: localhost:49092
+    consumer:
+      # The listener can be assigned its partitions after the first event is published; read from the start of the
+      # topic rather than skip that event.
+      auto-offset-reset: earliest

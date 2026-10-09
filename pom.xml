@@ -28,6 +28,7 @@
         <module>springforge-validation</module>
         <module>springforge-resilience</module>
         <module>springforge-security</module>
+        <module>springforge-kafka</module>
         <module>springforge-example</module>
     </modules>
 

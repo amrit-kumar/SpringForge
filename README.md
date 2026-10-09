@@ -4,7 +4,7 @@ Production Spring Boot engineering toolkit — a set of starters that give every
 logging, error contract, security defaults, Kafka conventions, telemetry, idempotency, audit and
 resilience behaviour, with one dependency instead of one convention document.
 
-> **Status: 13 of 20 features working** (SF-01 … SF-09, SF-12 … SF-14, SF-17). Verified by running the example
+> **Status: 14 of 20 features working** (SF-01 … SF-10, SF-12 … SF-14, SF-17). Verified by running the example
 > application, which configures none of the starters — that is the point of them.
 
 ---
@@ -114,7 +114,7 @@ stronger evidence than a bespoke UI. That is a deliberate decision, not an omiss
 | SF-07 | Observability starter — OpenTelemetry auto-setup | ✅ done | **correlation id = trace id; caller ids searchable in Jaeger** |
 | SF-08 | Security starter — JWT / OAuth2 resource-server defaults | ✅ done | **another service's token → 401; no issuer or audience → no startup** |
 | SF-09 | Audit starter — `@Audited` + pluggable sink | ✅ done | records success and failure |
-| SF-10 | Kafka starter — producer/consumer conventions | ⏳ planned | |
+| SF-10 | Kafka starter — producer/consumer conventions | ✅ done | **listener logs the request's correlation id; one trace across the broker** |
 | SF-11 | Retry / DLT abstraction — standardised failure handling | ⏳ planned | |
 | SF-12 | Resilience starter — circuit breakers, timeouts | ✅ done | **unconfigured client: 3.4 s wait → 1 s cut; breaker opens after 10** |
 | SF-13 | `@Idempotent` annotation | ✅ done | same key → body ran once |
@@ -189,7 +189,7 @@ springforge/
 
 ## Local setup
 
-**Prerequisites** — Java 21 (Temurin), Maven 3.9+.
+**Prerequisites** — Java 21 (Temurin), Maven 3.9+. Docker for the Kafka demo.
 
 ```bash
 mvn clean package
@@ -220,6 +220,24 @@ curl -s -X POST http://localhost:8081/realms/springforge/protocol/openid-connect
 
 Send its `access_token` as `Authorization: Bearer <token>`. A token issued to the realm's other client,
 `billing-service`, gets a 401: the audience check the starter will not let a service start without.
+
+**The `kafka` profile (SF-10)** needs Kafka and Jaeger from this repo's [`compose.yaml`](compose.yaml): Kafka on
+localhost:49092, the Jaeger UI on http://localhost:16686.
+
+```bash
+docker compose up -d kafka jaeger
+```
+
+```bash
+java -jar springforge-example/target/springforge-example-0.1.0-SNAPSHOT.jar --spring.profiles.active=kafka
+```
+
+```bash
+curl -i -X POST http://localhost:8095/events
+```
+
+The listener's log line carries the response's `X-Correlation-Id`, and Jaeger shows that id as one trace:
+`http post /events`, `springforge-demo send`, `springforge-demo process`.
 
 ## Demo credentials
 
