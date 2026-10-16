@@ -1,1 +1,2 @@
 com.springforge.kafka.SpringForgeKafkaAutoConfiguration
+com.springforge.kafka.SpringForgeKafkaRetryAutoConfiguration

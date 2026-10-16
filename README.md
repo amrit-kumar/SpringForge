@@ -4,7 +4,7 @@ Production Spring Boot engineering toolkit — a set of starters that give every
 logging, error contract, security defaults, Kafka conventions, telemetry, idempotency, audit and
 resilience behaviour, with one dependency instead of one convention document.
 
-> **Status: 14 of 20 features working** (SF-01 … SF-10, SF-12 … SF-14, SF-17). Verified by running the example
+> **Status: 15 of 20 features working** (SF-01 … SF-14, SF-17). Verified by running the example
 > application, which configures none of the starters — that is the point of them.
 
 ---
@@ -115,7 +115,7 @@ stronger evidence than a bespoke UI. That is a deliberate decision, not an omiss
 | SF-08 | Security starter — JWT / OAuth2 resource-server defaults | ✅ done | **another service's token → 401; no issuer or audience → no startup** |
 | SF-09 | Audit starter — `@Audited` + pluggable sink | ✅ done | records success and failure |
 | SF-10 | Kafka starter — producer/consumer conventions | ✅ done | **listener logs the request's correlation id; one trace across the broker** |
-| SF-11 | Retry / DLT abstraction — standardised failure handling | ⏳ planned | |
+| SF-11 | Retry / DLT abstraction — standardised failure handling | ✅ done | **retries 0.5 → 1 → 2 s apart, then `-dlt`; without it, 10 tries and dropped** |
 | SF-12 | Resilience starter — circuit breakers, timeouts | ✅ done | **unconfigured client: 3.4 s wait → 1 s cut; breaker opens after 10** |
 | SF-13 | `@Idempotent` annotation | ✅ done | same key → body ran once |
 | SF-14 | Custom AOP — two working aspects | ✅ done | `@Idempotent` + `@Audited` |
@@ -238,6 +238,11 @@ curl -i -X POST http://localhost:8095/events
 
 The listener's log line carries the response's `X-Correlation-Id`, and Jaeger shows that id as one trace:
 `http post /events`, `springforge-demo send`, `springforge-demo process`.
+
+`POST /events?failures=N` makes the listener fail that event's first N deliveries (SF-11). With `failures=2` the
+third delivery succeeds; with `failures=9` the event lands on `springforge-demo-dlt` after three retries, the failure
+recorded in its headers. The policy is set under `springforge.kafka.retry` - `attempts`, `initial-interval`,
+`multiplier`, `max-interval`, `dead-letter-suffix` - and checked at startup.
 
 ## Demo credentials
 
