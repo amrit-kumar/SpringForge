@@ -277,9 +277,9 @@ its correlation ID, POST the same idempotency key twice and confirm one record w
 
 | ADR | Decision | Status |
 |---|---|---|
-| ADR-0001 | Independent starters plus a BOM, not one fat starter | written with SF-01 |
-| ADR-0002 | Automated tests deferred; verification via the example app | written with SF-01 |
-| ADR-0003 | Every starter backs off via `@ConditionalOnMissingBean` | written with SF-02 |
+| [ADR-0001](docs/adr/ADR-0001-independent-starters.md) | Independent starters plus a BOM, not one fat starter | in effect since SF-01, written 2026-09-13 |
+| [ADR-0002](docs/adr/ADR-0002-testing-deferred.md) | Automated tests deferred; verification via the example app | decided 2026-09-09, written 2026-09-13 |
+| [ADR-0003](docs/adr/ADR-0003-back-off-on-missing-bean.md) | Every starter backs off via `@ConditionalOnMissingBean` | in effect since SF-02, written 2026-09-13 |
 
 ## Conventions
 
