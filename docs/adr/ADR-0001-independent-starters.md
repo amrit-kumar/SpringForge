@@ -25,4 +25,5 @@ package.
 - Anything two starters both need is duplicated rather than shared. The correlation id's header name and MDC key are
   declared in springforge-observability and again in springforge-kafka. A shared core module would remove that, and
   couple every starter to it.
-- Nothing enforces the rule yet except review. SF-16's ArchUnit rules are meant to.
+- `mvn verify` enforces it: SF-16's architecture check fails the build when one starter's classes use another's. A
+  shared `static final` constant slips past it, because javac copies the value and leaves no dependency behind.

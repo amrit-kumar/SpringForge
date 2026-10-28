@@ -33,5 +33,5 @@ As of SF-11 all nine beans the starters declare follow this. The example applica
 - Replacing a default is one bean in the application, with no exclusions.
 - The replacement is silent. A `CommonErrorHandler` bean declared for any reason switches off the retry and dead-letter
   policy (SF-11) without a warning.
-- A missing condition would not fail anything here; it would surface later as a duplicate-bean error in a consumer.
-  SF-16's ArchUnit rules are meant to catch it first.
+- A missing condition fails `mvn verify`: SF-16's architecture check requires it on every `@Bean` in an
+  `@AutoConfiguration` class.

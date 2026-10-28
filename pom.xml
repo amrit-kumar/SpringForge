@@ -29,6 +29,7 @@
         <module>springforge-resilience</module>
         <module>springforge-security</module>
         <module>springforge-kafka</module>
+        <module>springforge-architecture</module>
         <module>springforge-example</module>
     </modules>
 

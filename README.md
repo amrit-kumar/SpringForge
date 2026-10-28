@@ -4,7 +4,7 @@ Production Spring Boot engineering toolkit — a set of starters that give every
 logging, error contract, security defaults, Kafka conventions, telemetry, idempotency, audit and
 resilience behaviour, with one dependency instead of one convention document.
 
-> **Status: 15 of 20 features working** (SF-01 … SF-14, SF-17). Verified by running the example
+> **Status: 16 of 20 features working** (SF-01 … SF-14, SF-16, SF-17). Verified by running the example
 > application, which configures none of the starters — that is the point of them.
 
 ---
@@ -120,7 +120,7 @@ stronger evidence than a bespoke UI. That is a deliberate decision, not an omiss
 | SF-13 | `@Idempotent` annotation | ✅ done | same key → body ran once |
 | SF-14 | Custom AOP — two working aspects | ✅ done | `@Idempotent` + `@Audited` |
 | SF-15 | Testing starter — Testcontainers and test utilities | ⏳ planned | |
-| SF-16 | ArchUnit rules — architecture enforcement | ⏳ planned | |
+| SF-16 | ArchUnit rules — architecture enforcement | ✅ done | **`mvn verify` fails on a starter using another, or a bean that won't back off** |
 | SF-17 | Configuration validation — fail-fast configuration | ✅ done | **bad URI or retention stops startup, property named** |
 | SF-18 | Sample application — demonstrates all starters | ⏳ planned | |
 | SF-19 | Documentation site — developer usage guide | ⏳ planned | |
@@ -171,14 +171,16 @@ versioned artifacts — **published nowhere without explicit instruction**.
 ```
 springforge/
 ├── springforge-bom/             dependency management
-├── springforge-web/             API config, problem details, validation
+├── springforge-web/             API config, problem details
+├── springforge-validation/      shared constraints such as @CurrencyCode
 ├── springforge-security/        JWT / OAuth2 defaults
 ├── springforge-observability/   OTel, structured logging, correlation IDs
 ├── springforge-kafka/           producer/consumer conventions, retry, DLT
 ├── springforge-resilience/      circuit breakers, timeouts
 ├── springforge-audit/           @Audited + persistence
 ├── springforge-idempotency/     @Idempotent + store
-├── springforge-testing/         test utilities for consumers
+├── springforge-testing/         test utilities for consumers (SF-15, not built yet)
+├── springforge-architecture/    ArchUnit check of the starters, run by mvn verify
 ├── springforge-example/         demonstrates every starter
 ├── docs/
 │   ├── adr/  diagrams/  site/
@@ -192,8 +194,10 @@ springforge/
 **Prerequisites** — Java 21 (Temurin), Maven 3.9+. Docker for the Kafka demo.
 
 ```bash
-mvn clean package
+mvn clean verify
 ```
+
+`verify` also runs the architecture check (SF-16); `package` alone skips it.
 
 ```bash
 java -jar springforge-example/target/springforge-example-0.1.0-SNAPSHOT.jar
@@ -266,8 +270,12 @@ SpringForge Example
 Note the distinction: `springforge-testing` still ships test *utilities for consumers*, because that is
 a product feature. The deferral applies to writing tests for SpringForge itself.
 
-Verification is the example application: start it, trigger the behaviour, read the JSON log line with
+Verification is the example application: start it, trigger the behaviour, read the log line carrying
 its correlation ID, POST the same idempotency key twice and confirm one record was created.
+
+The architecture is checked on every build: `mvn verify` runs `springforge-architecture`, which fails the build
+if one starter uses another's classes (ADR-0001) or an auto-configured bean has no `@ConditionalOnMissingBean`
+(ADR-0003).
 
 ## Screenshots
 
