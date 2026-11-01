@@ -116,7 +116,7 @@ stronger evidence than a bespoke UI. That is a deliberate decision, not an omiss
 | SF-09 | Audit starter — `@Audited` + pluggable sink | ✅ done | records success and failure |
 | SF-10 | Kafka starter — producer/consumer conventions | ✅ done | **listener logs the request's correlation id; one trace across the broker** |
 | SF-11 | Retry / DLT abstraction — standardised failure handling | ✅ done | **retries 0.5 → 1 → 2 s apart, then `-dlt`; without it, 10 tries and dropped** |
-| SF-12 | Resilience starter — circuit breakers, timeouts | ✅ done | **unconfigured client: 3.4 s wait → 1 s cut; breaker opens after 10** |
+| SF-12 | Resilience starter — circuit breakers, timeouts | ✅ done | **unconfigured client: 3.4 s wait → cut at the read timeout (5 s default, 1 s in the demo); breaker opens after 10** |
 | SF-13 | `@Idempotent` annotation | ✅ done | same key → body ran once |
 | SF-14 | Custom AOP — two working aspects | ✅ done | `@Idempotent` + `@Audited` |
 | SF-15 | Testing starter — Testcontainers and test utilities | ⏳ planned | |
