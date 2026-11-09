@@ -164,7 +164,13 @@ public class ProblemDetailAdvice extends ResponseEntityExceptionHandler {
 
     /** @return the correlation id, so the caller can log the same one it just returned */
     private String decorate(ProblemDetail body, String type) {
-        String correlationId = UUID.randomUUID().toString();
+        // The request's own id when there is one - the id in the X-Correlation-Id header, on every log line and on the
+        // trace - so an id quoted from an error body finds all of them. A fresh id only when nothing set one. The MDC
+        // key is shared by name because this starter must not depend on springforge-observability (ADR-0001).
+        String correlationId = org.slf4j.MDC.get("correlationId");
+        if (correlationId == null || correlationId.isBlank()) {
+            correlationId = UUID.randomUUID().toString();
+        }
         body.setProperty("correlationId", correlationId);
         body.setProperty("timestamp", Instant.now().toString());
         body.setType(URI.create(properties.typeBaseUri() + type));
