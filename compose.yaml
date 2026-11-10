@@ -1,5 +1,7 @@
-# Kafka for the SF-10/SF-11 demo and Jaeger for traces. Kafka on its own host port: FinCore uses 9092, ReliabilityHub
+# Everything the example needs beyond itself: Kafka for the kafka profile (SF-10/SF-11), Jaeger for traces (SF-07,
+# SF-10), and Keycloak for the secure profile (SF-08). Kafka on its own host port: FinCore uses 9092, ReliabilityHub
 # 29092 and TradeForge 39092 on this machine, and a shared broker would make every demo's topics everyone's problem.
+# Keycloak takes 8081 like the other projects' Keycloak, so run one of them at a time.
 services:
   kafka:
     image: apache/kafka:4.2.1
@@ -25,3 +27,15 @@ services:
     ports:
       - "16686:16686"   # UI
       - "4318:4318"     # OTLP/HTTP, where springforge-observability sends spans by default
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0
+    command: start-dev --import-realm
+    ports:
+      - "8081:8080"
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+    volumes:
+      # The springforge realm: user ada, and two clients whose tokens differ only in their audience.
+      - ./springforge-example/keycloak:/opt/keycloak/data/import:ro

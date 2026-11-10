@@ -4,7 +4,7 @@ Production Spring Boot engineering toolkit — a set of starters that give every
 logging, error contract, security defaults, Kafka conventions, telemetry, idempotency, audit and
 resilience behaviour, with one dependency instead of one convention document.
 
-> **Status: 16 of 20 features working** (SF-01 … SF-14, SF-16, SF-17). Verified by running the example
+> **Status: 17 of 20 features working** (SF-01 … SF-14, SF-16 … SF-18). Verified by running the example
 > application, which configures none of the starters — that is the point of them.
 
 ---
@@ -122,7 +122,7 @@ stronger evidence than a bespoke UI. That is a deliberate decision, not an omiss
 | SF-15 | Testing starter — Testcontainers and test utilities | ⏳ planned | |
 | SF-16 | ArchUnit rules — architecture enforcement | ✅ done | **`mvn verify` fails on a starter using another, or a bean that won't back off** |
 | SF-17 | Configuration validation — fail-fast configuration | ✅ done | **bad URI or retention stops startup, property named** |
-| SF-18 | Sample application — demonstrates all starters | ⏳ planned | |
+| SF-18 | Sample application — demonstrates all starters | ✅ done | **`scripts/demo.sh`: every starter in one run, 18 checks ok** |
 | SF-19 | Documentation site — developer usage guide | ⏳ planned | |
 | SF-20 | Release pipeline — versioning and packaging | ⏳ planned | |
 
@@ -191,7 +191,7 @@ springforge/
 
 ## Local setup
 
-**Prerequisites** — Java 21 (Temurin), Maven 3.9+. Docker for the Kafka demo.
+**Prerequisites** — Java 21 (Temurin), Maven 3.9+. Docker for Kafka, Jaeger and Keycloak ([`compose.yaml`](compose.yaml)).
 
 ```bash
 mvn clean verify
@@ -210,8 +210,9 @@ java -jar springforge-example/target/springforge-example-0.1.0-SNAPSHOT.jar
 | Swagger UI | not built |
 | Docs site | not built yet (SF-19) |
 
-**The `secure` profile (SF-08)** needs Keycloak 26 on localhost:8081 with
-[`springforge-example/keycloak/springforge-realm.json`](springforge-example/keycloak/springforge-realm.json) imported.
+**The `secure` profile (SF-08)** needs Keycloak with the springforge realm on localhost:8081. `docker compose up -d
+keycloak` starts one and imports
+[`springforge-example/keycloak/springforge-realm.json`](springforge-example/keycloak/springforge-realm.json).
 Without the profile, Spring Security stays off and nothing needs Keycloak.
 
 ```bash
@@ -247,6 +248,15 @@ The listener's log line carries the response's `X-Correlation-Id`, and Jaeger sh
 third delivery succeeds; with `failures=9` the event lands on `springforge-demo-dlt` after three retries, the failure
 recorded in its headers. The policy is set under `springforge.kafka.retry` - `attempts`, `initial-interval`,
 `multiplier`, `max-interval`, `dead-letter-suffix` - and checked at startup.
+
+**The whole tour (SF-18).** With the containers up and the jar built, one script walks the example through every
+starter - the error contract, correlation ids and traces, validation, idempotency, audit, the circuit breaker, Kafka
+retries and dead letters, a refused configuration, and the audience check - and reports each check as ok, FAIL or
+SKIPPED. Missing infrastructure is reported as skipped, never as a pass.
+
+```bash
+./scripts/demo.sh
+```
 
 ## Demo credentials
 
