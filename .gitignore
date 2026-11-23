@@ -16,3 +16,6 @@ target-app.err
 
 # Working notes (what was done and why) - local only, see README.md for the project itself
 README-WORKLOG.md
+
+# MkDocs output (SF-19)
+docs/site/build/

@@ -4,7 +4,7 @@ Production Spring Boot engineering toolkit — a set of starters that give every
 logging, error contract, security defaults, Kafka conventions, telemetry, idempotency, audit and
 resilience behaviour, with one dependency instead of one convention document.
 
-> **Status: 17 of 20 features working** (SF-01 … SF-14, SF-16 … SF-18). Verified by running the example
+> **Status: 18 of 20 features working** (SF-01 … SF-14, SF-16 … SF-19). Verified by running the example
 > application, which configures none of the starters — that is the point of them.
 
 ---
@@ -123,7 +123,7 @@ stronger evidence than a bespoke UI. That is a deliberate decision, not an omiss
 | SF-16 | ArchUnit rules — architecture enforcement | ✅ done | **`mvn verify` fails on a starter using another, or a bean that won't back off** |
 | SF-17 | Configuration validation — fail-fast configuration | ✅ done | **bad URI or retention stops startup, property named** |
 | SF-18 | Sample application — demonstrates all starters | ✅ done | **`scripts/demo.sh`: every starter in one run, 18 checks ok** |
-| SF-19 | Documentation site — developer usage guide | ⏳ planned | |
+| SF-19 | Documentation site — developer usage guide | ✅ done | **11 pages, `mkdocs build --strict` clean; examples captured from the running app** |
 | SF-20 | Release pipeline — versioning and packaging | ⏳ planned | |
 
 Legend: ⏳ planned · 🚧 in progress · ✅ done
@@ -208,7 +208,7 @@ java -jar springforge-example/target/springforge-example-0.1.0-SNAPSHOT.jar
 | Example app | http://localhost:8095 |
 | Health | http://localhost:8095/actuator/health |
 | Swagger UI | not built |
-| Docs site | not built yet (SF-19) |
+| Docs site | http://localhost:8000 - see below |
 
 **The `secure` profile (SF-08)** needs Keycloak with the springforge realm on localhost:8081. `docker compose up -d
 keycloak` starts one and imports
@@ -257,6 +257,16 @@ SKIPPED. Missing infrastructure is reported as skipped, never as a pass.
 ```bash
 ./scripts/demo.sh
 ```
+
+**The documentation site (SF-19)** - a usage guide for every starter - is MkDocs, built and served from the MkDocs
+Material image, so nothing but Docker is needed:
+
+```bash
+docker run --rm -p 8000:8000 -v "$PWD/docs/site:/docs" squidfunk/mkdocs-material:9.7.7
+```
+
+With `build --strict` after the image name it writes the static site to `docs/site/build` instead, and fails on a
+broken link.
 
 ## Demo credentials
 

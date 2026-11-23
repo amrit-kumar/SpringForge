@@ -1,0 +1,34 @@
+# SF-19. Built and served with the MkDocs Material image, so nothing but Docker is needed:
+#   docker run --rm -p 8000:8000 -v "$PWD/docs/site:/docs" squidfunk/mkdocs-material:9.7.7
+#   docker run --rm -v "$PWD/docs/site:/docs" squidfunk/mkdocs-material:9.7.7 build --strict
+site_name: SpringForge
+site_description: Spring Boot starters for consistent errors, correlation, tracing, security, Kafka and resilience
+docs_dir: pages
+site_dir: build
+
+theme:
+  name: material
+  features:
+    - content.code.copy
+    - navigation.sections
+
+markdown_extensions:
+  - admonition
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.superfences
+
+nav:
+  - Getting started: index.md
+  - Starters:
+      - Web - problem details: starters/web.md
+      - Validation: starters/validation.md
+      - Observability - correlation and tracing: starters/observability.md
+      - Security - JWT resource server: starters/security.md
+      - Kafka - correlation, retries, dead letters: starters/kafka.md
+      - Resilience - timeouts and breakers: starters/resilience.md
+      - Audit: starters/audit.md
+      - Idempotency: starters/idempotency.md
+  - The example and its demo: example.md
+  - Architecture rules: architecture.md
