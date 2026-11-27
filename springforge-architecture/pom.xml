@@ -18,6 +18,11 @@
     <artifactId>springforge-architecture</artifactId>
     <name>springforge-architecture</name>
 
+    <properties>
+        <!-- A build step, not a library: a release stages the starters, not this (SF-20). -->
+        <maven.deploy.skip>true</maven.deploy.skip>
+    </properties>
+
     <dependencies>
         <dependency>
             <groupId>com.tngtech.archunit</groupId>

@@ -4,7 +4,7 @@ Production Spring Boot engineering toolkit — a set of starters that give every
 logging, error contract, security defaults, Kafka conventions, telemetry, idempotency, audit and
 resilience behaviour, with one dependency instead of one convention document.
 
-> **Status: 18 of 20 features working** (SF-01 … SF-14, SF-16 … SF-19). Verified by running the example
+> **Status: 19 of 20 features working** (SF-01 … SF-14, SF-16 … SF-20). Verified by running the example
 > application, which configures none of the starters — that is the point of them.
 
 ---
@@ -124,7 +124,7 @@ stronger evidence than a bespoke UI. That is a deliberate decision, not an omiss
 | SF-17 | Configuration validation — fail-fast configuration | ✅ done | **bad URI or retention stops startup, property named** |
 | SF-18 | Sample application — demonstrates all starters | ✅ done | **`scripts/demo.sh`: every starter in one run, 18 checks ok** |
 | SF-19 | Documentation site — developer usage guide | ✅ done | **11 pages, `mkdocs build --strict` clean; examples captured from the running app** |
-| SF-20 | Release pipeline — versioning and packaging | ⏳ planned | |
+| SF-20 | Release pipeline — versioning and packaging | ✅ done | **`release.sh 0.1.0` stages parent, BOM and 8 starters; publishes nothing; poms restored byte-for-byte** |
 
 Legend: ⏳ planned · 🚧 in progress · ✅ done
 
@@ -267,6 +267,17 @@ docker run --rm -p 8000:8000 -v "$PWD/docs/site:/docs" squidfunk/mkdocs-material
 
 With `build --strict` after the image name it writes the static site to `docs/site/build` instead, and fails on a
 broken link.
+
+**Releasing (SF-20).** `scripts/release.sh` builds and verifies every module at a release version and stages the
+parent, the BOM and the starters in a Maven repository layout under `target/staging`. It publishes nothing - no
+registry, no tag, no push - and puts every pom back exactly as it was, uncommitted edits included.
+
+```bash
+./scripts/release.sh 0.1.0
+```
+
+[`.github/workflows/release.yml`](.github/workflows/release.yml) runs the same script on a pushed `v*.*.*` tag and
+keeps the staged files as the run's artifact. It has never run: this repository has no remote.
 
 ## Demo credentials
 

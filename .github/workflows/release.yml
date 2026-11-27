@@ -1,0 +1,31 @@
+# SF-20. On a pushed version tag: build and verify at that version, stage the parent, the BOM and the starters in a
+# Maven repository layout, and keep them as this run's artifact. Nothing is deployed to a package registry - publishing
+# is a decision for whoever owns the credentials, not a default of the pipeline.
+name: release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: Stage the release
+        run: bash scripts/release.sh "${GITHUB_REF_NAME#v}"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: springforge-${{ github.ref_name }}
+          path: target/staging

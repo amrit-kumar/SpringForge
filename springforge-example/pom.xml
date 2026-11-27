@@ -11,6 +11,11 @@
     <artifactId>springforge-example</artifactId>
     <name>springforge-example</name>
 
+    <properties>
+        <!-- A demonstration, not a library: a release stages the starters, not this (SF-20). -->
+        <maven.deploy.skip>true</maven.deploy.skip>
+    </properties>
+
     <!--
       Takes the starters the way a real consumer would: through the BOM, naming artifacts without
       versions. If that stops working, this module stops building - which is a better check on the
