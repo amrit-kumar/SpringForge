@@ -30,5 +30,6 @@ nav:
       - Resilience - timeouts and breakers: starters/resilience.md
       - Audit: starters/audit.md
       - Idempotency: starters/idempotency.md
+      - Testing - containers: starters/testing.md
   - The example and its demo: example.md
   - Architecture rules: architecture.md

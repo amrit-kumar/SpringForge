@@ -4,7 +4,7 @@ Production Spring Boot engineering toolkit — a set of starters that give every
 logging, error contract, security defaults, Kafka conventions, telemetry, idempotency, audit and
 resilience behaviour, with one dependency instead of one convention document.
 
-> **Status: 19 of 20 features working** (SF-01 … SF-14, SF-16 … SF-20). Verified by running the example
+> **Status: 20 of 20 features working** (SF-01 … SF-20). Verified by running the example
 > application, which configures none of the starters — that is the point of them.
 
 ---
@@ -119,12 +119,12 @@ stronger evidence than a bespoke UI. That is a deliberate decision, not an omiss
 | SF-12 | Resilience starter — circuit breakers, timeouts | ✅ done | **unconfigured client: 3.4 s wait → cut at the read timeout (5 s default, 1 s in the demo); breaker opens after 10** |
 | SF-13 | `@Idempotent` annotation | ✅ done | same key → body ran once |
 | SF-14 | Custom AOP — two working aspects | ✅ done | `@Idempotent` + `@Audited` |
-| SF-15 | Testing starter — Testcontainers and test utilities | ⏳ planned | |
+| SF-15 | Testing starter — Testcontainers and test utilities | ✅ done | **example's Kafka demo on a Testcontainers broker, compose Kafka stopped** |
 | SF-16 | ArchUnit rules — architecture enforcement | ✅ done | **`mvn verify` fails on a starter using another, or a bean that won't back off** |
 | SF-17 | Configuration validation — fail-fast configuration | ✅ done | **bad URI or retention stops startup, property named** |
 | SF-18 | Sample application — demonstrates all starters | ✅ done | **`scripts/demo.sh`: every starter in one run, 18 checks ok** |
 | SF-19 | Documentation site — developer usage guide | ✅ done | **11 pages, `mkdocs build --strict` clean; examples captured from the running app** |
-| SF-20 | Release pipeline — versioning and packaging | ✅ done | **`release.sh 0.1.0` stages parent, BOM and 8 starters; publishes nothing; poms restored byte-for-byte** |
+| SF-20 | Release pipeline — versioning and packaging | ✅ done | **`release.sh 0.1.0` stages parent, BOM, 8 starters and springforge-testing; publishes nothing; poms restored byte-for-byte** |
 
 Legend: ⏳ planned · 🚧 in progress · ✅ done
 
@@ -179,7 +179,7 @@ springforge/
 ├── springforge-resilience/      circuit breakers, timeouts
 ├── springforge-audit/           @Audited + persistence
 ├── springforge-idempotency/     @Idempotent + store
-├── springforge-testing/         test utilities for consumers (SF-15, not built yet)
+├── springforge-testing/         Testcontainers with @ServiceConnection, for tests and local runs
 ├── springforge-architecture/    ArchUnit check of the starters, run by mvn verify
 ├── springforge-example/         demonstrates every starter
 ├── docs/
@@ -243,6 +243,13 @@ curl -i -X POST http://localhost:8095/events
 
 The listener's log line carries the response's `X-Correlation-Id`, and Jaeger shows that id as one trace:
 `http post /events`, `springforge-demo send`, `springforge-demo process`.
+
+Without compose, the same profile runs against a Kafka container that springforge-testing starts and removes
+(SF-15). The profile's `bootstrap-servers` is overridden by the container's address. It needs `mvn install` first:
+
+```bash
+mvn -pl springforge-example spring-boot:test-run -Dspring-boot.run.profiles=kafka
+```
 
 `POST /events?failures=N` makes the listener fail that event's first N deliveries (SF-11). With `failures=2` the
 third delivery succeeds; with `failures=9` the event lands on `springforge-demo-dlt` after three retries, the failure

@@ -51,6 +51,7 @@ Then add the starters you want, without versions:
 | [springforge-resilience](starters/resilience.md) | finite timeouts on every `RestClient`, circuit-breaker defaults that can actually trip |
 | [springforge-audit](starters/audit.md) | `@Audited`: what was done, by whom, and whether it worked, to a sink you can replace |
 | [springforge-idempotency](starters/idempotency.md) | `@Idempotent`: a retried request with the same key gets the first result back |
+| [springforge-testing](starters/testing.md) | the starters' infrastructure as Testcontainers wired with `@ServiceConnection`, for tests and local runs |
 
 Starters with behaviour worth switching off have an `enabled` property, and every bean a starter declares backs off
 when the application declares its own ([architecture rules](architecture.md)). To see all of them working at once, run

@@ -14,6 +14,9 @@
     <properties>
         <!-- A demonstration, not a library: a release stages the starters, not this (SF-20). -->
         <maven.deploy.skip>true</maven.deploy.skip>
+        <!-- The test classpath holds a launcher, not tests (ADR-0002). skipTests rather than maven.test.skip,
+             because spring-boot:test-run still needs the launcher compiled. -->
+        <skipTests>true</skipTests>
     </properties>
 
     <!--
@@ -65,6 +68,12 @@
         <dependency>
             <groupId>com.springforge</groupId>
             <artifactId>springforge-kafka</artifactId>
+        </dependency>
+        <!-- Containers for TestExampleApplication, the compose-free local run (SF-15). -->
+        <dependency>
+            <groupId>com.springforge</groupId>
+            <artifactId>springforge-testing</artifactId>
+            <scope>test</scope>
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
