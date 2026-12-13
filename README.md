@@ -1,340 +1,215 @@
 # SpringForge
 
-Production Spring Boot engineering toolkit — a set of starters that give every service the same
-logging, error contract, security defaults, Kafka conventions, telemetry, idempotency, audit and
-resilience behaviour, with one dependency instead of one convention document.
+A set of Spring Boot 4.1 starters that give every service in a team the same error format, correlation ids and tracing,
+JWT validation, Kafka retry and dead-letter handling, timeouts and circuit breakers, idempotent endpoints and audit
+logging, by adding a dependency instead of following a conventions document. Each starter is its own module, versions
+come from a BOM, and every starter steps aside when the application defines its own bean.
 
-> **Status: 20 of 20 features working** (SF-01 … SF-20). Verified by running the example
-> application, which configures none of the starters — that is the point of them.
+## Why
 
----
+With a dozen Spring services, the same cross-cutting problems get solved a dozen slightly different ways. One service
+returns `{"error": ...}` and another a stack trace, correlation ids travel under three different header names, one
+service forgets to check a token's audience, and Kafka failures are retried forever or not at all. SpringForge puts
+those decisions into starters, so the agreed behaviour is what a service gets by default.
 
-## Problem
+## What using it looks like
 
-In an organisation with a dozen Spring services, the same cross-cutting concerns get solved a dozen
-times, differently:
-
-- **Error responses** — one service returns `{"error": "..."}`, another a stack trace, a third an HTML
-  page. Clients write per-service parsing.
-- **Logging** — some JSON, some plaintext, correlation IDs propagated in three different header names,
-  so a request cannot be followed across services.
-- **Security** — JWT validation configured slightly differently each time; one service forgets to
-  validate the audience.
-- **Kafka** — every team invents its own retry and dead-letter handling, and some invent none.
-- **Idempotency** — implemented once properly, copy-pasted twice with the bug intact.
-- **Audit** — bolted on late, inconsistently, exactly where compliance later asks for it.
-
-Documentation does not fix this, because the convention is not the path of least resistance. A
-dependency is.
-
-## Purpose
-
-Build the infrastructure behind annotations, so a service author writes intent and the starter provides
-the behaviour:
+From the example application:
 
 ```java
+@Audited("ACCOUNT_CREATE")
 @Idempotent
-@Audited("PAYMENT_CREATE")
-@PostMapping("/payments")
-public PaymentResponse createPayment(@Valid @RequestBody PaymentRequest request) { ... }
+@PostMapping("/accounts")
+public AccountResponse create(@Valid @RequestBody CreateAccountRequest request) {
+    ...
+}
 ```
 
-This is the repository that shows Spring knowledge **below** the application layer: auto-configuration,
-conditional beans, configuration properties binding, AOP, and the discipline of a library that must not
-surprise its consumers.
+A request with an `Idempotency-Key` header runs the method once, and a repeat with the same key gets the remembered
+result. Without the header the method runs normally, unless the annotation marks the header as required, in which case
+the request gets a 400. The call is audited whether it succeeds or fails.
 
-## Skills demonstrated
+After `mvn install`, a service imports the BOM and picks the starters it wants:
 
-Spring Boot internals · auto-configuration and conditional bean design · starter and BOM development ·
-AOP · custom annotations · configuration properties with validation · framework API design · Kafka
-conventions · OpenTelemetry · ArchUnit · release engineering.
+```xml
+<dependencyManagement>
+  <dependencies>
+    <dependency>
+      <groupId>com.springforge</groupId>
+      <artifactId>springforge-bom</artifactId>
+      <version>0.1.0-SNAPSHOT</version>
+      <type>pom</type>
+      <scope>import</scope>
+    </dependency>
+  </dependencies>
+</dependencyManagement>
 
----
-
-## Architecture
-
-```mermaid
-flowchart TB
-    BOM[springforge-bom<br/>dependency management] -.governs.-> All
-
-    subgraph All["Starters"]
-        Web[springforge-web<br/>API config, problem details, validation]
-        Sec[springforge-security<br/>JWT / OAuth2 resource server defaults]
-        Obs[springforge-observability<br/>OTel, structured logging, correlation IDs]
-        Kaf[springforge-kafka<br/>producer/consumer conventions, retry, DLT]
-        Res[springforge-resilience<br/>circuit breakers, timeouts]
-        Aud[springforge-audit<br/>@Audited + persistence]
-        Idem[springforge-idempotency<br/>@Idempotent + store]
-        Test[springforge-testing<br/>Testcontainers, fixtures]
-    end
-
-    All --> Example[springforge-example<br/>demonstrates every starter]
-    Arch[ArchUnit rules] -.enforce.-> Example
-    Example --> Docs[Documentation site]
+<dependencies>
+  <dependency>
+    <groupId>com.springforge</groupId>
+    <artifactId>springforge-web</artifactId>
+  </dependency>
+</dependencies>
 ```
 
-Each starter is independently usable. A service that wants only structured logging takes
-`springforge-observability` and nothing else follows it in.
+## The starters
 
-**The design constraint that matters:** every starter must back off cleanly. If the consuming
-application defines its own bean, the starter's `@ConditionalOnMissingBean` yields. A starter that
-cannot be overridden is a trap, not a convenience.
-
----
-
-## Technology & rationale
-
-| Technology | Why it is here |
+| Module | What a service gets |
 |---|---|
-| Java 21 | The portfolio baseline; records and sealed types shape clean library APIs |
-| Spring Boot 4.1.x | Auto-configuration is the subject matter, not an incidental choice |
-| Maven multi-module + BOM | A BOM is how dependency alignment is actually distributed to consumers |
-| Spring AOP | The mechanism behind `@Idempotent` and `@Audited` |
-| Micrometer + OpenTelemetry | Telemetry that consumers get without configuring anything |
-| Spring Kafka 4.1.x | Retry and dead-letter conventions, aligned with Kafka 4.2 clients |
-| Resilience4j | Circuit breakers and timeouts, exposed through sane defaults |
-| ArchUnit | Enforces the library's own boundaries — a starter must not depend on a sibling starter |
-| springdoc 3.x | The example app documents itself |
+| `springforge-web` | RFC 9457 problem details for every error. Validation failures name each field, a 500 reveals nothing about the internals, and the base of the `type` URI is configurable and checked at startup |
+| `springforge-validation` | `@CurrencyCode`, with invalid query parameters reported the same way as invalid body fields |
+| `springforge-observability` | an `X-Correlation-Id` on every request and log line, generated or kept from the caller, plus OpenTelemetry tracing where the correlation id matches the trace id |
+| `springforge-security` | JWT resource-server defaults that refuse to start without an issuer and at least one audience, so a token issued for another service is rejected |
+| `springforge-kafka` | the correlation id carried through Kafka headers into listeners, and retries with exponential backoff that end in a dead-letter topic (3 retries starting at 500 ms by default, validated at startup) |
+| `springforge-resilience` | read timeouts on HTTP clients, and Resilience4j circuit breakers with tighter defaults: judged after 10 calls instead of 100, open for 10 s instead of a minute |
+| `springforge-idempotency` | `@Idempotent`, backed by a pluggable `IdempotencyStore` (in memory by default) |
+| `springforge-audit` | `@Audited`, with a pluggable `AuditSink` and logging and recording implementations |
+| `springforge-testing` | Testcontainers with `@ServiceConnection`, for tests and for running an app against throwaway containers |
+| `springforge-bom` | versions for all of the above |
 
-**No frontend.** For this project, Swagger, the example application, its logs and its tests are
-stronger evidence than a bespoke UI. That is a deliberate decision, not an omission.
+Rules every starter follows:
 
----
+- Beans are registered through `AutoConfiguration.imports` and guarded with `@ConditionalOnMissingBean`, so an
+  application's own bean always wins ([ADR-0003](docs/adr/ADR-0003-back-off-on-missing-bean.md))
+- No starter depends on another. A service that only wants correlation ids takes `springforge-observability` and
+  nothing else comes with it ([ADR-0001](docs/adr/ADR-0001-independent-starters.md))
+- Settings are bound to validated `@ConfigurationProperties`, so a bad value, such as a malformed URI, stops startup
+  with the property named instead of failing on the first request
+- `springforge-architecture`, an ArchUnit check that runs on every `mvn verify`, fails the build if a starter uses
+  another starter's classes or registers a bean without `@ConditionalOnMissingBean`
 
-## Feature matrix
+## Checked by running the example
 
-| ID | Feature | Status | Evidence |
-|---|---|---|---|
-| SF-01 | Maven parent / BOM — central dependency management | ✅ done | example consumes via BOM |
-| SF-02 | Auto-configuration foundation | ✅ done | zero-config example app |
-| SF-03 | Web starter — consistent API configuration | ✅ done | running on :8095 |
-| SF-04 | Global exception starter — RFC 9457 problem details | ✅ done | 400 names the fields, 500 leaks nothing |
-| SF-05 | Validation framework — common validation patterns | ✅ done | **`@CurrencyCode`; bad query params named like body fields** |
-| SF-06 | Correlation IDs across every log line | ✅ done | generated + caller-supplied preserved |
-| SF-07 | Observability starter — OpenTelemetry auto-setup | ✅ done | **correlation id = trace id; caller ids searchable in Jaeger** |
-| SF-08 | Security starter — JWT / OAuth2 resource-server defaults | ✅ done | **another service's token → 401; no issuer or audience → no startup** |
-| SF-09 | Audit starter — `@Audited` + pluggable sink | ✅ done | records success and failure |
-| SF-10 | Kafka starter — producer/consumer conventions | ✅ done | **listener logs the request's correlation id; one trace across the broker** |
-| SF-11 | Retry / DLT abstraction — standardised failure handling | ✅ done | **retries 0.5 → 1 → 2 s apart, then `-dlt`; without it, 10 tries and dropped** |
-| SF-12 | Resilience starter — circuit breakers, timeouts | ✅ done | **unconfigured client: 3.4 s wait → cut at the read timeout (5 s default, 1 s in the demo); breaker opens after 10** |
-| SF-13 | `@Idempotent` annotation | ✅ done | same key → body ran once |
-| SF-14 | Custom AOP — two working aspects | ✅ done | `@Idempotent` + `@Audited` |
-| SF-15 | Testing starter — Testcontainers and test utilities | ✅ done | **example's Kafka demo on a Testcontainers broker, compose Kafka stopped** |
-| SF-16 | ArchUnit rules — architecture enforcement | ✅ done | **`mvn verify` fails on a starter using another, or a bean that won't back off** |
-| SF-17 | Configuration validation — fail-fast configuration | ✅ done | **bad URI or retention stops startup, property named** |
-| SF-18 | Sample application — demonstrates all starters | ✅ done | **`scripts/demo.sh`: every starter in one run, 18 checks ok** |
-| SF-19 | Documentation site — developer usage guide | ✅ done | **11 pages, `mkdocs build --strict` clean; examples captured from the running app** |
-| SF-20 | Release pipeline — versioning and packaging | ✅ done | **`release.sh 0.1.0` stages parent, BOM, 8 starters and springforge-testing; publishes nothing; poms restored byte-for-byte** |
+`springforge-example` uses every starter and was the way each one was verified:
 
-Legend: ⏳ planned · 🚧 in progress · ✅ done
+- Errors: a 400 named each invalid field, and a 500 from an exception whose message held a database user and address
+  leaked none of it
+- Correlation ids: generated when missing, kept when the caller sends one, and present on every log line
+- Tracing across Kafka: one trace covered `http post /events`, `springforge-demo send` and `springforge-demo process`,
+  and the listener's log line carried the request's correlation id
+- Security, with the `secure` profile: a token for the realm's other client, `billing-service`, got 401, and removing
+  the issuer or the audience stopped the app from starting
+- Kafka retries, with the `kafka` profile: `POST /events?failures=N` makes the listener fail an event's first N
+  deliveries. With `failures=2` the third delivery succeeded; with `failures=9` the event went to `springforge-demo-dlt`
+  after retries 0.5, 1 and 2 s apart, with the failure recorded in its headers. Without the starter, Spring Kafka tried
+  10 times and then dropped the event
+- Timeouts: a call to a slow endpoint that waited 3.4 s with an unconfigured client was cut off at the read timeout
+  (5 s by default, 1 s in the demo), and the circuit breaker opened after 10 calls
+- Idempotency: the same key sent twice, and the method body ran once
+- Audit: successful and failed calls both recorded
+- Testcontainers: the Kafka demo ran against a broker started by `springforge-testing`, with the compose Kafka stopped
+- Architecture: `mvn verify` failed on a starter that used another's class, and on a bean that wouldn't back off
 
----
+`scripts/demo.sh` walks through all of this in one run and reports each check as ok, FAIL or SKIPPED. A check whose
+infrastructure isn't running is reported as skipped, never as passed. The last full run had 18 checks ok.
 
-## Build plan
+## Running it
 
-### M1 — Foundation (SF-01 … SF-05) · no infrastructure required
-
-Parent POM and BOM. The auto-configuration mechanism itself: `AutoConfiguration` classes registered in
-`META-INF/spring/...AutoConfiguration.imports`, `@ConditionalOnMissingBean` and
-`@ConditionalOnProperty` throughout, `@ConfigurationProperties` with validation. The web starter's
-consistent API configuration, an RFC 9457 problem-details exception handler, and shared validation
-patterns.
-*Verify*: the example app picks up the starter with zero configuration; a thrown domain exception comes
-back as a well-formed problem-details body; the example app overrides one bean and the starter backs off.
-
-### M2 — Cross-cutting behaviour (SF-06 … SF-09)
-
-JSON structured logging with correlation IDs propagated through MDC across threads and Kafka headers.
-OpenTelemetry configured automatically from properties. JWT resource-server defaults that validate
-issuer, audience and expiry rather than just signature. `@Audited` capturing who did what, when, to
-which resource, persisted through a pluggable store.
-
-### M3 — Messaging & resilience (SF-10 … SF-14)
-
-Kafka producer and consumer conventions — serialisation, headers, error handling. A standard retry and
-dead-letter topic abstraction, so failure handling is uniform. Resilience4j behind sane defaults.
-`@Idempotent`, backed by a pluggable store, with a documented answer to the hard question: what does a
-concurrent duplicate request see while the first is still in flight.
-
-### M4 — Quality gates & release (SF-15 … SF-20)
-
-The testing starter (shipped as a capability for *consumers*, even while this portfolio's own tests are
-paused). ArchUnit rules enforcing that starters do not depend on each other. Fail-fast configuration
-validation at startup rather than a `NullPointerException` on first request. The example application
-exercising every starter. A documentation site with copy-pasteable usage. A release pipeline producing
-versioned artifacts — **published nowhere without explicit instruction**.
-
----
-
-## Repository layout
-
-```
-springforge/
-├── springforge-bom/             dependency management
-├── springforge-web/             API config, problem details
-├── springforge-validation/      shared constraints such as @CurrencyCode
-├── springforge-security/        JWT / OAuth2 defaults
-├── springforge-observability/   OTel, structured logging, correlation IDs
-├── springforge-kafka/           producer/consumer conventions, retry, DLT
-├── springforge-resilience/      circuit breakers, timeouts
-├── springforge-audit/           @Audited + persistence
-├── springforge-idempotency/     @Idempotent + store
-├── springforge-testing/         Testcontainers with @ServiceConnection, for tests and local runs
-├── springforge-architecture/    ArchUnit check of the starters, run by mvn verify
-├── springforge-example/         demonstrates every starter
-├── docs/
-│   ├── adr/  diagrams/  site/
-│   └── screenshots/   api · architecture · testing
-├── scripts/
-└── .github/workflows/
-```
-
-## Local setup
-
-**Prerequisites** — Java 21 (Temurin), Maven 3.9+. Docker for Kafka, Jaeger and Keycloak ([`compose.yaml`](compose.yaml)).
+Needs Java 21 and Maven, and Docker for Kafka, Jaeger and Keycloak.
 
 ```bash
-mvn clean verify
-```
-
-`verify` also runs the architecture check (SF-16); `package` alone skips it.
-
-```bash
+mvn clean verify          # builds everything and runs the architecture check
 java -jar springforge-example/target/springforge-example-0.1.0-SNAPSHOT.jar
 ```
 
-| Surface | URL |
-|---|---|
-| Example app | http://localhost:8095 |
-| Health | http://localhost:8095/actuator/health |
-| Swagger UI | not built |
-| Docs site | http://localhost:8000 - see below |
+The example listens on http://localhost:8095, with health at `/actuator/health`.
 
-**The `secure` profile (SF-08)** needs Keycloak with the springforge realm on localhost:8081. `docker compose up -d
-keycloak` starts one and imports
-[`springforge-example/keycloak/springforge-realm.json`](springforge-example/keycloak/springforge-realm.json).
-Without the profile, Spring Security stays off and nothing needs Keycloak.
+With the containers:
+
+```bash
+docker compose up -d      # Kafka on localhost:49092, Jaeger on http://localhost:16686, Keycloak on localhost:8081
+java -jar springforge-example/target/springforge-example-0.1.0-SNAPSHOT.jar --spring.profiles.active=kafka
+curl -i -X POST http://localhost:8095/events
+```
+
+The `secure` profile uses the Keycloak realm in `springforge-example/keycloak/springforge-realm.json`, which compose
+imports. Its only user, `ada`, is a local throwaway account.
 
 ```bash
 java -jar springforge-example/target/springforge-example-0.1.0-SNAPSHOT.jar --spring.profiles.active=secure
 ```
 
-```bash
-curl -s -X POST http://localhost:8081/realms/springforge/protocol/openid-connect/token -d "client_id=springforge-example&grant_type=password&username=ada&password=password"
-```
-
-Send its `access_token` as `Authorization: Bearer <token>`. A token issued to the realm's other client,
-`billing-service`, gets a 401: the audience check the starter will not let a service start without.
-
-**The `kafka` profile (SF-10)** needs Kafka and Jaeger from this repo's [`compose.yaml`](compose.yaml): Kafka on
-localhost:49092, the Jaeger UI on http://localhost:16686.
-
-```bash
-docker compose up -d kafka jaeger
-```
-
-```bash
-java -jar springforge-example/target/springforge-example-0.1.0-SNAPSHOT.jar --spring.profiles.active=kafka
-```
-
-```bash
-curl -i -X POST http://localhost:8095/events
-```
-
-The listener's log line carries the response's `X-Correlation-Id`, and Jaeger shows that id as one trace:
-`http post /events`, `springforge-demo send`, `springforge-demo process`.
-
-Without compose, the same profile runs against a Kafka container that springforge-testing starts and removes
-(SF-15). The profile's `bootstrap-servers` is overridden by the container's address. It needs `mvn install` first:
+Without compose, the `kafka` profile can run against a container that `springforge-testing` starts and removes. It
+needs `mvn install` first.
 
 ```bash
 mvn -pl springforge-example spring-boot:test-run -Dspring-boot.run.profiles=kafka
 ```
 
-`POST /events?failures=N` makes the listener fail that event's first N deliveries (SF-11). With `failures=2` the
-third delivery succeeds; with `failures=9` the event lands on `springforge-demo-dlt` after three retries, the failure
-recorded in its headers. The policy is set under `springforge.kafka.retry` - `attempts`, `initial-interval`,
-`multiplier`, `max-interval`, `dead-letter-suffix` - and checked at startup.
-
-**The whole tour (SF-18).** With the containers up and the jar built, one script walks the example through every
-starter - the error contract, correlation ids and traces, validation, idempotency, audit, the circuit breaker, Kafka
-retries and dead letters, a refused configuration, and the audience check - and reports each check as ok, FAIL or
-SKIPPED. Missing infrastructure is reported as skipped, never as a pass.
+The whole tour, with the containers up and the jar built:
 
 ```bash
 ./scripts/demo.sh
 ```
 
-**The documentation site (SF-19)** - a usage guide for every starter - is MkDocs, built and served from the MkDocs
-Material image, so nothing but Docker is needed:
+### Documentation site
+
+A usage guide for every starter, built with MkDocs Material from its Docker image, so nothing else needs installing:
 
 ```bash
 docker run --rm -p 8000:8000 -v "$PWD/docs/site:/docs" squidfunk/mkdocs-material:9.7.7
 ```
 
-With `build --strict` after the image name it writes the static site to `docs/site/build` instead, and fails on a
-broken link.
+Adding `build --strict` after the image name writes the static site to `docs/site/build` instead, and fails on a broken
+link. The examples in the guide were captured from the running app.
 
-**Releasing (SF-20).** `scripts/release.sh` builds and verifies every module at a release version and stages the
-parent, the BOM and the starters in a Maven repository layout under `target/staging`. It publishes nothing - no
-registry, no tag, no push - and puts every pom back exactly as it was, uncommitted edits included.
+### Releasing
 
 ```bash
 ./scripts/release.sh 0.1.0
 ```
 
-[`.github/workflows/release.yml`](.github/workflows/release.yml) runs the same script on a pushed `v*.*.*` tag and
-keeps the staged files as the run's artifact. It has never run: this repository has no remote.
+This builds and verifies every module at the release version, then stages the parent, the BOM, the eight starters and
+`springforge-testing` in a Maven repository layout under `target/staging`. It publishes nothing and puts every pom back
+exactly as it was. [`.github/workflows/release.yml`](.github/workflows/release.yml) runs the same script for a pushed
+`v*.*.*` tag and keeps the staged files as the run's artifact; it hasn't run yet, because the repository hasn't been
+pushed anywhere.
 
-## Demo credentials
+## Design decisions
 
-**Synthetic only.** The `secure` profile's Keycloak realm has one user, `ada` / `password` (`ada@example.local`).
+- [ADR-0001](docs/adr/ADR-0001-independent-starters.md): independent starters plus a BOM, not one large starter
+- [ADR-0002](docs/adr/ADR-0002-testing-deferred.md): automated tests deferred; verification through the example
+  application
+- [ADR-0003](docs/adr/ADR-0003-back-off-on-missing-bean.md): every starter backs off with `@ConditionalOnMissingBean`
 
-## API documentation & Postman
+## Testing
 
-Not built yet: the example application does not expose OpenAPI, and the collection below is a plan. It would
-demonstrate each starter's observable behaviour rather than a business domain:
+Tests for SpringForge itself are deferred (see ADR-0002). The example application and `scripts/demo.sh` are how it was
+verified, and the architecture check runs on every `mvn verify`. `springforge-testing` is a different thing: a feature
+for services that use the starters.
+
+## Project layout
 
 ```
-SpringForge Example
-├── 00 - Health              ├── 03 - Idempotency (duplicate POST returns the original)
-├── 01 - Error contract      ├── 04 - Audit trail
-├── 02 - Validation failure  └── 99 - End-to-End Demo
+springforge/
+├── springforge-bom/             dependency versions
+├── springforge-web/             problem details
+├── springforge-validation/      @CurrencyCode
+├── springforge-observability/   correlation ids and OpenTelemetry defaults
+├── springforge-security/        JWT resource-server defaults
+├── springforge-kafka/           correlation ids over Kafka, retries and dead letters
+├── springforge-resilience/      timeouts and circuit breaker defaults
+├── springforge-idempotency/     @Idempotent
+├── springforge-audit/           @Audited
+├── springforge-testing/         Testcontainers for tests and local runs
+├── springforge-architecture/    ArchUnit check, run by mvn verify
+├── springforge-example/         an application using every starter
+├── docs/site/                   MkDocs documentation
+└── scripts/                     demo.sh and release.sh
 ```
 
-## Verification approach
+## Skills
 
-**Automated tests are deferred for this portfolio** — see `docs/adr/ADR-0002-testing-deferred.md`.
-Note the distinction: `springforge-testing` still ships test *utilities for consumers*, because that is
-a product feature. The deferral applies to writing tests for SpringForge itself.
-
-Verification is the example application: start it, trigger the behaviour, read the log line carrying
-its correlation ID, POST the same idempotency key twice and confirm one record was created.
-
-The architecture is checked on every build: `mvn verify` runs `springforge-architecture`, which fails the build
-if one starter uses another's classes (ADR-0001) or an auto-configured bean has no `@ConditionalOnMissingBean`
-(ADR-0003).
-
-## Screenshots
-
-`docs/screenshots/` → `api/ architecture/ testing/`. None exist yet.
-
-## Architecture Decision Records
-
-| ADR | Decision | Status |
-|---|---|---|
-| [ADR-0001](docs/adr/ADR-0001-independent-starters.md) | Independent starters plus a BOM, not one fat starter | in effect since SF-01, written 2026-09-13 |
-| [ADR-0002](docs/adr/ADR-0002-testing-deferred.md) | Automated tests deferred; verification via the example app | decided 2026-09-09, written 2026-09-13 |
-| [ADR-0003](docs/adr/ADR-0003-back-off-on-missing-bean.md) | Every starter backs off via `@ConditionalOnMissingBean` | in effect since SF-02, written 2026-09-13 |
-
-## Conventions
-
-- **Git** — one feature ID per commit, conventional format, **never `git push`**, and no artifact
-  published to any registry without an explicit instruction.
-- **Comments** — Javadoc on every public type and annotation, because these are consumed by other
-  developers who will not read the implementation. Explain the *contract*, including what happens on
-  failure and what can be overridden.
-- **Backwards compatibility** — a starter's public surface is an API. Breaking it needs a version bump
-  and a note.
-
----
+- Spring Boot internals: auto-configuration, conditional beans, `@ConfigurationProperties` with validation
+- Designing libraries for other developers: defaults that fit most services and can always be overridden
+- Maven multi-module builds and a BOM
+- Spring AOP with custom annotations (`@Idempotent`, `@Audited`)
+- RFC 9457 problem details and Bean Validation
+- OpenTelemetry tracing and log correlation, including across Kafka
+- Spring Security resource servers with Keycloak: issuer and audience validation
+- Spring Kafka error handling: retries with backoff and dead-letter topics
+- Resilience4j circuit breakers and HTTP client timeouts
+- Testcontainers with `@ServiceConnection`
+- Architecture rules with ArchUnit
+- Documentation with MkDocs, and release automation with a shell script and GitHub Actions
+- Java 21
