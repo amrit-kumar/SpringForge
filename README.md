@@ -165,6 +165,80 @@ exactly as it was. [`.github/workflows/release.yml`](.github/workflows/release.y
 `v*.*.*` tag and keeps the staged files as the run's artifact; it hasn't run yet, because the repository hasn't been
 pushed anywhere.
 
+## A run, end to end
+
+`mvn clean verify` ends with the architecture check, which is the pair of rules the starters rest on:
+
+```
+architecture check over 36 classes under com.springforge
+  PASS  slices matching 'com.springforge.(*)..' should not depend on each other,
+        because each starter must be usable on its own (ADR-0001)
+  PASS  methods that are annotated with @Bean and are declared in classes annotated with @AutoConfiguration
+        should be annotated with @ConditionalOnMissingBean, because an application must be able to replace
+        any default with a bean of its own (ADR-0003)
+```
+
+Then `./scripts/demo.sh` walks the example application through every starter in one pass:
+
+```
+example running on http://localhost:8095
+
+errors and correlation ids (SF-03, SF-04, SF-06)
+  ok  an unhandled exception is a 500 problem detail carrying the response's correlation id 78678aa75462ff8b5ec1e0199e14dc45
+  ok  the exception's message stays out of the response
+  ok  the log carries the same id: ERROR [78678aa75462ff8b5ec1e0199e14dc45] c.s.w.ProblemDetailAdvice - unhandled
+  ok  a caller's own id is kept: sent demo-1797603977507, got demo-1797603977507 back
+
+tracing (SF-07)
+  ok  Jaeger holds trace 78678aa75462ff8b5ec1e0199e14dc45 - the correlation id is the trace id
+  ok  the caller's id demo-1797603977507 finds its trace by tag
+
+validation (SF-04, SF-05)
+  ok  a bad body is a 400 naming name, email and openingBalanceMinor
+  ok  bad query parameters are named like body fields: currency, settleIn, days
+
+idempotency and audit (SF-09, SF-13, SF-14)
+  ok  the same Idempotency-Key twice returns the first response again: {"id":"c9944212-...","name":"Ada","executionCount":1}
+  ok  the audit trail records success and failure: DELIBERATE_FAILURE failed; ACCOUNT_CREATE ok; ACCOUNT_CREATE ok
+
+resilience (SF-12)
+  ok  a call to an 8 s dependency, with no timeout set by the caller, came back degraded in 1.10 s
+  ok  the breaker opened after 10 timed-out calls; the next call came back in 0.027 s without trying
+
+kafka (SF-10, SF-11)
+  ok  the listener logged the request's correlation id 94b9b67996b7dfdf7e539e763cf3d871
+  ok  a listener that keeps failing: 4 deliveries, then dead letter bcb56712-... from springforge-demo partition
+
+configuration (SF-17)
+  ok  idempotency retention of -1h stops startup (exit 1) - Reason: must be longer than or equal to 1 second
+
+security (SF-08)
+  ok  a token issued for this service: HTTP 200
+  ok  a token issued for billing-service, same realm and user: HTTP 401
+  ok  no token: HTTP 401
+
+  18 ok, 0 failed, 0 skipped
+```
+
+`executionCount: 1` on the second identical request is `@Idempotent` doing its job: the body ran once. The
+`executionCount` field exists only to make that visible.
+
+The correlation id from that Kafka check is also the trace id, so the same string finds the request in Jaeger,
+crossing the broker:
+
+![A request traced across the broker in Jaeger](docs/screenshots/jaeger-kafka-trace.png)
+
+Three spans: `http post /events` at 213.9 ms, `springforge-demo send` at 207.1 ms inside it, and
+`springforge-demo process` at 1.4 ms where the listener picked the record up.
+
+![Traces listed in Jaeger](docs/screenshots/jaeger-search.png)
+
+The documentation site is a page per starter, built from `docs/site` with MkDocs Material:
+
+![The SpringForge documentation site](docs/screenshots/docs-site.png)
+
+![The idempotency starter's page](docs/screenshots/docs-idempotency.png)
+
 ## Design decisions
 
 - [ADR-0001](docs/adr/ADR-0001-independent-starters.md): independent starters plus a BOM, not one large starter
